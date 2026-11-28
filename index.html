@@ -151,7 +151,7 @@ button.big:active{transform:translateY(3px);box-shadow:0 1px 0 #7a0d0d}
       <button class="mid blue" id="fbBtn">💬 Feedback</button>
     </div>
     <p class="small" id="hint">PC: ← → steuern · Leertaste / ↑ springen</p>
-    <p class="ver">v2.2</p>
+    <p class="ver">v2.2.2</p>
   </div>
 </div>
 
@@ -809,7 +809,7 @@ async function fbFetch(){
 setTimeout(()=>{flushQueue().catch(()=>{});flushFb().catch(()=>{})},2500);
 
 /* ---- Feedback (Firestore-Sammlung "feedback", nur schreiben) ---- */
-const VERSION='v2.2';let fbType='bug';
+const VERSION='v2.2.2';let fbType='bug';
 // Update-Hinweis: prüft im Hintergrund, ob online eine neuere Version liegt (nie mitten im Spiel)
 let newVer=null,updLater=0;
 async function checkUpdate(){if(location.protocol==='file:'||document.hidden)return;
@@ -1603,7 +1603,7 @@ function genJump(){
     if(-y>600&&-y<cf.goal-900&&!tr){const r=Math.random();if(r<0.022)DJ.pups.push({k:'prop',x:x+w/2,y:y-34});else if(r<0.032)DJ.pups.push({k:'jet',x:x+w/2,y:y-38})}
     if(Math.random()<0.5)DJ.items.push({x:clamp(x+w/2+(Math.random()-.5)*60,15,PW-15),y:y-36-Math.random()*25,ph:Math.random()*6});
     if(Math.random()<cf.brk)DJ.plats.push({x:Math.random()*(PW-w),y:y+gap/2,w,k:'brk'});
-    if(Math.random()<cf.gull&&-y>600)DJ.gulls.push({x:Math.random()*PW,y:y-gap/2,vx:(Math.random()<.5?-1:1)*(70+lvl*25)});
+    if(Math.random()<cf.gull&&-y>600)DJ.gulls.push({x:32+Math.random()*(PW-64),y:y-gap/2,vx:(Math.random()<.5?-1:1)*(70+lvl*25)});
     DJ.genY=y;
   }
   DJ.plats=DJ.plats.filter(p=>p.y<DJ.camY+H+150);
@@ -1641,7 +1641,7 @@ function updateJump(dt){
   if(D.spec&&!D.spec.got){const dx=D.spec.x-D.x,dy=D.spec.y-(D.y-40);if(dx*dx+dy*dy<40*40){D.spec.got=1;gotSpecial();parts.push({x:D.spec.x,y:D.spec.y-20,vx:0,vy:-60,life:1,t:'✨ +1 ✨',col:'#fff4b0'})}}
   for(const g of D.gulls){
     if(g.dead){g.dead+=dt;g.y+=200*dt;continue}
-    g.x+=g.vx*dt;if(g.x<20||g.x>PW-20)g.vx*=-1;
+    g.x+=g.vx*dt;if(g.x<32){g.x=32;g.vx=Math.abs(g.vx)}else if(g.x>PW-32){g.x=PW-32;g.vx=-Math.abs(g.vx)}
     const dx=g.x-D.x,dy=g.y-(D.y-35);
     if(Math.abs(dx)<30&&Math.abs(dy)<34){
       if(D.fly){g.dead=0.001;sfx.stomp();parts.push({x:g.x,y:g.y-20,vx:0,vy:-50,life:0.8,t:'Kreisch!',col:'#fff'})}
@@ -2712,7 +2712,7 @@ function drawHow(c){
   const info={run:['🍺 Dosen sammeln & ab zur Zwergen-Bar','❤️ 3 Leben – Treffer & Wasser kosten eins (1 Extra-Leben versteckt)','🦀🛢️🐦 Krabben, Fässer & Möwen von oben plattmachen'],
     pool:['⏱ Halte durch, bis die Zeit um ist – 🛟 3 Leben','🌊 Strömungen & Strudel treiben dich ab','🎈 Luftpumpe = +1 Leben · Flossen = 7 s schneller & stabil'],
     jump:lvl===4?['∞ Endlos: wie hoch kommst du?','🚁 Power-ups: Propeller, Jetpack, Trampolin','📏 Rekord-Linien zeigen, wen du überholst']:['🛏️ Von Luma zu Luma bis zur Himmels-Bar','🚁 Power-ups: Propeller, Jetpack, Trampolin','💨 Nicht runterfallen!'],
-    burp:['🎯 Alle Krabben & Möwen erwischen = ⭐','🍺🍋🌾🪨💥 Jede Dose kann was anderes','⭐⭐ ab '+AB_STARS[lvl][0]+' · ⭐⭐⭐ ab '+AB_STARS[lvl][1]+' Punkten (übrige Dosen = Bonus)']}[m];
+    burp:['🎯 Alle Krabben & Möwen erwischen = ⭐','🍺🍋🌾🪨💥 Jede Dose kann was anderes','⭐⭐ ab '+(AB_STARS[lvl]||AB_STARS[1])[0]+' · ⭐⭐⭐ ab '+(AB_STARS[lvl]||AB_STARS[1])[1]+' Punkten (übrige Dosen = Bonus)']}[m];
   c.fillStyle='rgba(10,10,25,.62)';c.fillRect(0,0,W,H);
   const bw=Math.min(W-20,460),bh=Math.min(H-20,330),bx=W/2-bw/2,by=Math.max(10,H*0.5-bh/2);
   c.fillStyle='rgba(30,15,5,.92)';c.beginPath();c.roundRect(bx,by,bw,bh,18);c.fill();c.strokeStyle='#ffcc33';c.lineWidth=3;c.stroke();
@@ -2730,6 +2730,7 @@ function drawHow(c){
 buildLevel();
 let last=performance.now();
 function frame(now){
+  try{
   const dt=Math.min(0.033,(now-last)/1000);last=now;
   update(dt);
   ctx.setTransform(SC*DPR,0,0,SC*DPR,0,0);
@@ -2737,6 +2738,7 @@ function frame(now){
   if(state!=='end')drawSnow();else if(XMAS)drawSnow();
   if(HOW&&(state==='play'||state==='pause')&&mode!=='trun'){ctx.setTransform(SC*DPR,0,0,SC*DPR,0,0);drawHow(ctx)}
   if(stOpen&&stTab==='w')drawPreview();
+  }catch(err){if(!frame.err){frame.err=1;console.error(err)}}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
